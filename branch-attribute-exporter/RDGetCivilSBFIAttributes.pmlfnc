@@ -1,0 +1,255 @@
+define function !!RDGetCivilSBFIAttributes()
+
+    $*--------------------------------------------------
+    $* COLLECTE DES SBFI
+    $*--------------------------------------------------
+
+    var !sbfis collect all SBFI
+    var !lines evaluate name for all from !sbfis
+
+    !lignes = array()
+    !exportedSBFI = 0
+
+    $*--------------------------------------------------
+    $* HEADER CSV
+    $*--------------------------------------------------
+
+    !ligne = 'Name;DBNAME;Desparam;p100 pos in world;Ori wrt /*;Gtype'
+    !lignes.append(!ligne)
+
+    $*--------------------------------------------------
+    $* BOUCLE SUR LES SBFI
+    $*--------------------------------------------------
+
+    do !line values !lines
+
+        !elem = !line
+
+        !sbfi = !elem.dbref()
+        handle any
+            skip
+        endhandle
+
+        $*--------------------------------------------------
+        $* INITIALISATION
+        $*--------------------------------------------------
+
+        !name = ''
+        !dbname = ''
+        !desparam = ''
+        !p100world = ''
+        !ori = ''
+        !gtype = ''
+
+        $*--------------------------------------------------
+        $* NAME
+        $*--------------------------------------------------
+
+        !name = !sbfi.name
+        handle any
+            !name = ''
+        endhandle
+
+        $*--------------------------------------------------
+        $* DBNAME
+        $*--------------------------------------------------
+
+        !dbname = !sbfi.dbname
+        handle any
+            !dbname = ''
+        endhandle
+
+        $*--------------------------------------------------
+        $* DESPARAM
+        $*--------------------------------------------------
+
+        !despAr = !sbfi.desparam
+        handle any
+            !despAr = array()
+        endhandle
+
+        do !par values !despAr
+
+            if (!desparam eq '') then
+                !desparam = !par.String()
+            else
+                !desparam = !desparam & ' ' & !par.String()
+            endif
+
+        enddo
+
+        !desparam = !desparam.Trim()
+        handle any
+            !desparam = ''
+        endhandle
+
+        $* Solution de secours si DESPARAM
+        $* n'a pas ete recupere sous forme de tableau
+
+        if (!desparam eq '') then
+
+            !desparam = !sbfi.desparam.String()
+            handle any
+                !desparam = ''
+            endhandle
+
+        endif
+
+        $*--------------------------------------------------
+        $* P100 POS IN WORLD
+        $* CERTAINS SBFI N'ONT PAS DE P100
+        $*--------------------------------------------------
+
+        !oneSbfi = array()
+        !oneSbfi.append(!sbfi)
+
+        var !oneP100 evaluate p100 pos in world for all from !oneSbfi
+        handle any
+            !oneP100 = array()
+        endhandle
+
+        !p100world = !oneP100[1]
+        handle any
+            !p100world = ''
+        endhandle
+
+        $*--------------------------------------------------
+        $* ORIENTATION
+        $*--------------------------------------------------
+
+        !ori = !sbfi.ori.String()
+        handle any
+            !ori = ''
+        endhandle
+
+        if (!ori eq '') then
+
+            !ori = !sbfi.orientation.String()
+            handle any
+                !ori = ''
+            endhandle
+
+        endif
+
+        $*--------------------------------------------------
+        $* NETTOYAGE ORIENTATION
+        $* SUPPRIMER LA REFERENCE WRT /ELEMENT
+        $*--------------------------------------------------
+
+        !wrtPos = 0
+
+        !wrtPos = !ori.Match(' WRT')
+        handle any
+            !wrtPos = 0
+        endhandle
+
+        if (!wrtPos ne 0) then
+
+            !oriClean = ''
+
+            !oriClean = !ori.Before(' WRT')
+            handle any
+                !oriClean = ''
+            endhandle
+
+            if (!oriClean ne '') then
+                !ori = !oriClean
+            endif
+
+        endif
+
+        $*--------------------------------------------------
+        $* AJOUTER ORIENTATION SI ABSENT
+        $*--------------------------------------------------
+
+        !oriCheck = 0
+
+        !oriCheck = !ori.Match('Orientation')
+        handle any
+            !oriCheck = 0
+        endhandle
+
+        if (!oriCheck eq 0) then
+
+            if (!ori ne '') then
+                !ori = 'Orientation ' & !ori
+            endif
+
+        endif
+
+        $*--------------------------------------------------
+        $* GTYPE
+        $*--------------------------------------------------
+
+        !gtype = !sbfi.gtype
+        handle any
+            !gtype = ''
+        endhandle
+
+        if (!gtype eq '') then
+
+            !gtype = !sbfi.Attribute('GTYPE').String()
+            handle any
+                !gtype = ''
+            endhandle
+
+        endif
+
+        $*--------------------------------------------------
+        $* CONSTRUCTION DE LA LIGNE CSV
+        $*--------------------------------------------------
+
+        !ligne = !name
+        !ligne = !ligne & ';' & !dbname
+        !ligne = !ligne & ';' & !desparam
+        !ligne = !ligne & ';' & !p100world
+        !ligne = !ligne & ';' & !ori
+        !ligne = !ligne & ';' & !gtype
+
+        !lignes.append(!ligne)
+
+        !exportedSBFI = !exportedSBFI + 1
+
+    enddo
+$*--------------------------------------------------
+$* RECUPERATION DE LA DATE
+$*--------------------------------------------------
+
+!!RDDate()
+
+$p RD DAY   = $!!RDDAY
+$p RD MONTH = $!!RDMONTH
+$p RD YEAR  = $!!RDYEAR
+$p RD WEEK  = $!!RDWEEK
+
+$*--------------------------------------------------
+$* CONSTRUCTION DU NOM DU FICHIER
+$*--------------------------------------------------
+
+!filename = 'C:\Temp\RD_Extraction_SBFI_'
+!filename = !filename & !!RDYEAR
+!filename = !filename & '_' & !!RDMONTH
+!filename = !filename & '_' & !!RDDAY
+!filename = !filename & '_S' & !!RDWEEK
+!filename = !filename & '.csv'
+
+$*--------------------------------------------------
+$* ECRITURE DU CSV
+$*--------------------------------------------------
+
+!output = object FILE(!filename)
+
+!output.WRITEFILE('OVERWRITE', !lignes)
+handle any
+    $p ERROR : IMPOSSIBLE D'ECRIRE LE FICHIER
+    $p FILE = $!filename
+    return
+endhandle
+
+$p ---------------------------------
+$p CIVIL SBFI EXPORT COMPLETED
+$p FILE = $!filename
+$p EXPORTED SBFI = $!exportedSBFI
+$p ---------------------------------
+
+endfunction
