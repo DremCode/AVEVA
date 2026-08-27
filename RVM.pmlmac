@@ -1,0 +1,162 @@
+$*--------------------------------------------------
+$* EXPORT RVM + ATT POUR UNE MDB DONNEE
+$* PML V1 SIMPLE
+$*--------------------------------------------------
+
+$*--------------------------------------------------
+$* PARAMETRES A MODIFIER
+$*--------------------------------------------------
+
+!mdbNom = '/TRA-HCATP-CO-VA'
+!DossierSauvegarde = 'C:\TEMP\EXPORT_NAVIS'
+!RvmNom = 'TRB-HCATP-CO-VA'
+
+!rvmFilePath = !DossierSauvegarde & '\' & !RvmNom & '.rvm'
+
+
+$p ---------------------------------
+$p MDB = $!mdbNom
+$p RVM = $!rvmFilePath
+$p ---------------------------------
+
+$*--------------------------------------------------
+$* CREATION DOSSIER SORTIE
+$*--------------------------------------------------
+
+syscom 'cmd /c if not exist "$!DossierSauvegarde" mkdir "$!DossierSauvegarde"'
+
+$*--------------------------------------------------
+$* OUVERTURE MDB
+$*--------------------------------------------------
+
+!mdbOK = 'YES'
+
+$p TRY MDB : $!mdbNom
+
+mdb noup
+    $!mdbNom
+    handle any
+        !mdbOK = 'NO'
+    endhandle
+exit
+handle any
+    !mdbOK = 'NO'
+endhandle
+
+if (!mdbOK eq 'NO') then
+    $p ERROR MDB NOT FOUND : $!mdbNom
+    return
+endif
+
+extract fullrefresh all
+handle any
+    $p WARNING FULLREFRESH FAILED : $!mdbNom
+endhandle
+
+$p MDB OK : $!mdbNom
+
+$*--------------------------------------------------
+$* COLLECTE DES SITES DE LA MDB OUVERTE
+$*--------------------------------------------------
+
+var !!DRAWLIST delete
+handle any
+endhandle
+
+var !!DRAWLIST collect all SITE
+handle any
+    $p ERROR COLLECT SITE FAILED
+    return
+endhandle
+
+!nbSite = !!DRAWLIST.size()
+
+$p SITE FOUND = $!nbSite
+
+if (!nbSite eq 0) then
+    $p ERROR : AUCUN SITE TROUVE DANS LA MDB
+    return
+endif
+
+$*--------------------------------------------------
+$* PARAMETRES EXPORT REVIEW
+$*--------------------------------------------------
+
+repre lev 6
+handle any
+endhandle
+
+repre lev pipe 6
+handle any
+endhandle
+
+repre lev nozz 6
+handle any
+endhandle
+
+repre lev struc 6
+handle any
+endhandle
+
+repre insulation on
+handle any
+endhandle
+
+export system /expdri.so
+handle any
+    $p WARNING EXPORT SYSTEM FAILED
+endhandle
+
+export holes on
+handle any
+endhandle
+
+export file /$!rvmFilePath
+handle any
+    $p ERROR EXPORT FILE FAILED : $!rvmFilePath
+    return
+endhandle
+
+export filenote ''
+handle any
+endhandle
+
+EXPORT IMPLIED TUBE SEPARATE
+handle any
+endhandle
+
+$*--------------------------------------------------
+$* EXPORT RVM
+$*--------------------------------------------------
+
+
+!exportOK = 0
+!exportKO = 0
+
+do !site values !!DRAWLIST
+
+    $p EXPORT SITE : $!site
+
+    export $!site
+    handle any
+        $p ERROR EXPORT SITE : $!site
+        $p $!!error.Text
+        !exportKO = !exportKO + 1
+    endhandle
+
+
+    !exportOK = !exportOK + 1
+
+enddo
+
+export finish
+handle any
+$p WARNING EXPORT FINISH FAILED
+endhandle
+
+
+$p ---------------------------------
+$p EXPORT RVM 
+$p MDB = $!mdbNom
+$p RVM = $!rvmFilePath
+$p ---------------------------------
