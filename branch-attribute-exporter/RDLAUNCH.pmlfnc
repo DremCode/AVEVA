@@ -1,0 +1,61 @@
+define function !!Launch3DRDE3D()
+
+    $*--------------------------------------------------
+    $* CONFIRMATION AVANT EXTRACTION
+    $*--------------------------------------------------
+
+    !confirmation = !!Alert.confirm('Start extraction for E3D database. Are you sure?')
+
+    if (!confirmation ne 'YES') then
+        $p EXTRACTION CANCELLED BY USER
+        return
+    endif
+
+    $p ---------------------------------
+    $p START E3D EXTRACTION
+    $p DATE = $!!RDDATE
+    $p ---------------------------------
+
+    $*--------------------------------------------------
+    $* EXPORT DES ATTRIBUTS BRANCH
+    $*--------------------------------------------------
+
+    $p START EXTRACTION BRANCH ATTRIBUTES
+
+    !!RDExportBranchAttributes()
+    handle any
+        $p ERROR RDExportBranchAttributes
+        $p $!!error.Text
+        return
+    endhandle
+
+    $p END EXTRACTION BRANCH ATTRIBUTES
+    $p ---------------------------------
+
+    $*--------------------------------------------------
+    $* EXPORT DES ATTRIBUTS CIVIL SBFI
+    $*--------------------------------------------------
+
+    $p START EXTRACTION CIVIL SBFI ATTRIBUTES
+
+    !!RDGetCivilSBFIAttributes()
+    handle any
+        $p ERROR RDGetCivilSBFIAttributes
+        $p $!!error.Text
+        return
+    endhandle
+
+    $p END EXTRACTION CIVIL SBFI ATTRIBUTES
+
+    $p ---------------------------------
+    $p E3D EXTRACTION COMPLETED
+    $p DATE = $!!RDDATE
+    $p ---------------------------------
+
+    $*--------------------------------------------------
+    $* MESSAGE DE FIN
+    $*--------------------------------------------------
+
+    !!Alert.message('E3D extraction completed successfully')
+
+endfunction
