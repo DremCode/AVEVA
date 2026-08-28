@@ -7,9 +7,9 @@ $*--------------------------------------------------
 $* PARAMETRES A MODIFIER
 $*--------------------------------------------------
 
-!mdbNom = '/TRA-HCATP-CO-VA'
+!mdbNom = '/'
 !DossierSauvegarde = 'C:\TEMP\EXPORT_NAVIS'
-!RvmNom = 'TRB-HCATP-CO-VA'
+!RvmNom = '
 
 !rvmFilePath = !DossierSauvegarde & '\' & !RvmNom & '.rvm'
 
